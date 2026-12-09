@@ -6,10 +6,12 @@
 <meta name="theme-color" content="#dfeaff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="description" content="Планы на день, отметки и общая доска четырёх участниц марафона.">
+<meta name="description" content="Планы на день, отметки и общая доска участниц марафона.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 120 110%27%3E%3Cpath d=%27M60 9C82 9 98 24 99 44c11 4 17 13 17 23 0 16-14 28-32 28H36C18 95 4 83 4 67c0-11 7-20 18-23C24 24 38 9 60 9Z%27 fill=%27%232f7bff%27/%3E%3Cellipse cx=%2745%27 cy=%2757%27 rx=%2713.5%27 ry=%2714.5%27 fill=%27%23fff%27/%3E%3Cellipse cx=%2778%27 cy=%2757%27 rx=%2713.5%27 ry=%2714.5%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2747%27 cy=%2754%27 r=%277.6%27 fill=%27%2317233d%27/%3E%3Ccircle cx=%2780%27 cy=%2754%27 r=%277.6%27 fill=%27%2317233d%27/%3E%3C/svg%3E">
-<title>Марафон четырёх</title>
+<title>Наш марафон</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+</head>
+<body>
 <style>
 /* Layout: одна колонка-телефон, мягкие голубые градиенты, белые карточки, нижняя навигация */
 :root{
@@ -265,8 +267,6 @@ body.kb .tabbar{display:none}
 .banner{background:var(--amber-soft);color:var(--ink);border-radius:18px;padding:11px 14px;font-size:12.5px;font-weight:700;line-height:1.45}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
-</head>
-<body>
 
 <div class="shell" id="app" hidden>
   <header class="topbar">
@@ -358,6 +358,7 @@ body.kb .tabbar{display:none}
         <button class="pill" id="saveStart" style="padding:10px 16px;background:var(--accent);color:#fff">Сохранить</button>
       </div>
       <p class="note">Марафон идёт 30 дней от этой даты. Дату видят все.</p>
+      <p class="note" id="ver" style="opacity:.8">версия 9</p>
     </div>
   </section>
 </div>
@@ -391,7 +392,7 @@ body.kb .tabbar{display:none}
   <div class="inner" style="gap:18px;justify-content:center;min-height:70vh">
     <div class="col" style="gap:6px;text-align:center;align-items:center">
       <span id="gateMasc"></span>
-      <h2 style="font-size:27px;margin-top:6px">Марафон четырёх</h2>
+      <h2 style="font-size:27px;margin-top:6px">Наш марафон</h2>
       <p class="note" style="max-width:30ch">Пишем планы на день, отмечаем сделанное и видим друг друга на общей доске.</p>
     </div>
     <div class="col" style="gap:10px">
@@ -416,13 +417,12 @@ body.kb .tabbar{display:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 /* ======================================================================
-   НАСТРОЙКИ — здесь можно менять
+   НАСТРОЙКИ
    ====================================================================== */
 const SUPABASE_URL = 'https://zelndzeflenlqxjuwsrg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_oBYDiht0x8erunJgWXSJ2Q_-SBowKlh';
 
-// Отправка сообщений в Телеграм идёт через функцию tg в Supabase.
-// Токен бота лежит там в секретах и в этот файл не попадает.
+// Сообщения в телеграм уходят через функцию в Supabase: токен бота лежит там
 const TG_ENABLED = true;
 const TG_URL = SUPABASE_URL + '/functions/v1/bright-endpoint';
 async function notifyTG(text){
@@ -437,13 +437,34 @@ async function notifyTG(text){
 }
 
 /* ============ данные ============ */
+// tg — ник в телеграме без собачки, нужен чтобы бот тегал за пропуск
 const PEOPLE = [
-  {id:'diana',  name:'Диана', c1:'#8ec9ff', c2:'#2f7bff'},
-  {id:'vika',   name:'Вика',  c1:'#a6f2d0', c2:'#22c58a'},
-  {id:'stasya', name:'Стася', c1:'#d6bdff', c2:'#8b5cf6'},
-  {id:'rayana', name:'Раяна', c1:'#ffdd93', c2:'#ff9b3d'}
+  {id:'diana',  name:'Диана', tg:'', c1:'#8ec9ff', c2:'#2f7bff'},
+  {id:'vika',   name:'Вика',  tg:'', c1:'#a6f2d0', c2:'#22c58a'},
+  {id:'stasya', name:'Стася', tg:'', c1:'#d6bdff', c2:'#8b5cf6'},
+  {id:'rayana', name:'Раяна', tg:'', c1:'#ffdd93', c2:'#ff9b3d'},
+  {id:'arina',  name:'Арина', tg:'', c1:'#ffc2dd', c2:'#f05fa8'}
 ];
+const mention = p => p.tg ? '@' + p.tg : p.name;
 const LEN = 30;
+
+const SCOLD = [
+  '{who}, вчера день остался красным. Доска всё видела 👀',
+  'Вчерашний день у {who} ушёл в закат без единой галочки 🌇',
+  '{who} вчера играла в тайного агента: ни следа активности 🕵️',
+  '{who}, вчерашние задачи передают привет. Они всё ещё ждут 👋',
+  'У {who} вчера был выходной от марафона. Незапланированный 😌',
+  '{who}, вчера ноль. Сегодня исправляем, да? 💪',
+  'Сводка за вчера: {who} — пусто. Доска не врёт 📋',
+  '{who}, вчера мы тебя потеряли. Нашли? Тогда отмечайся ✨',
+  'Вчера {who} выбрала покой вместо плана. Уважаем, но записали 📝',
+  '{who}, красный день в копилке. Бывает у всех, главное не подряд 🫶'
+];
+const scoldLine = (p, date) => {
+  const d = parseYmd(date);
+  const t = SCOLD[Math.floor(Math.random()*SCOLD.length)].replace('{who}', mention(p));
+  return `${t}\n(${d.getDate()} ${MN[d.getMonth()]})`;
+};
 const byId = id => PEOPLE.find(p=>p.id===id);
 
 /* ============ даты ============ */
@@ -452,7 +473,19 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 const parseYmd = s => {const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d)};
 const addDays = (s,n) => {const d=parseYmd(s); d.setDate(d.getDate()+n); return ymd(d)};
 const diffDays = (a,b) => Math.round((parseYmd(b)-parseYmd(a))/86400000);
-const TODAY = ymd(new Date());
+// День марафона один для всех: считаем по московскому времени
+const TZ = 'Europe/Moscow';
+function todayStr(){
+  try{
+    return new Intl.DateTimeFormat('en-CA', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'})
+      .format(new Date());
+  }catch(e){ return ymd(new Date()) }
+}
+let TODAY = todayStr();
+function refreshToday(){
+  const t = todayStr();
+  if(t !== TODAY){ TODAY = t; render() }
+}
 const WD = ['вс','пн','вт','ср','чт','пт','сб'];
 const MN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const human = s => {const d=parseYmd(s); return `${WD[d.getDay()]}, ${d.getDate()} ${MN[d.getMonth()]}`};
@@ -544,7 +577,7 @@ async function saveDay(pid, date, tasks, notePatch){
       const cur = state.days.get(key);
       const row = {id:key, person:pid, day:date, tasks:cur.tasks, updated_at:new Date().toISOString()};
       let {error} = await state.db.from('days').upsert(Object.assign({notified:cur.notified}, row));
-      // если колонку notified ещё не добавили в базу — сохраняем без неё
+      // если колонки notified ещё нет в базе — сохраняем без неё
       if(error && /notified/i.test(error.message || '')){
         ({error} = await state.db.from('days').upsert(row));
       }
@@ -585,6 +618,11 @@ function render(){
 
   if(!state.loaded){ $('warn').textContent = 'Загружаю общие данные…'; $('warn').classList.remove('hide') }
   else if($('warn').textContent === 'Загружаю общие данные…'){ $('warn').classList.add('hide') }
+  const ver = $('ver');
+  if(ver){
+    ver.textContent = 'версия 9 · ' + (state.db ? 'база подключена' : 'база не подключена');
+    ver.style.color = state.db ? 'var(--green)' : 'var(--muted)';
+  }
 
   renderDay(me);
   renderBoard();
@@ -656,11 +694,10 @@ function renderDay(me){
     list.innerHTML = '<p class="empty">Напиши, что хочешь успеть за день.<br>Лучше 2–3 задачи, которые точно осилишь.</p>';
   }
 
-  const future = date > TODAY;
   $('planTitle').textContent = published ? 'План на день' : 'Составляем план';
   $('launchBtn').hidden = published;
   $('launchBtn').disabled = draft.length === 0;
-  $('launchBtn').textContent = future ? 'Сохранить план' : 'Запустить день';
+  $('launchBtn').textContent = (date === TODAY) ? 'Запустить день' : 'Сохранить план';
   $('moreBtn').hidden = !published || !!state.adding;
   $('adder').hidden = published && !state.adding;
   $('addBtn').classList.toggle('ghost', !published);
@@ -818,12 +855,18 @@ document.addEventListener('click', e=>{
     if(!d) return;
     const tasks = d.tasks.map((t,k)=> k===i ? {...t, done:!t.done} : t);
     const allDone = tasks.length > 0 && tasks.every(t=>t.done);
-    const already = (d.notified || {}).done;
-    saveDay(state.me, state.cursor, tasks, (allDone && !already) ? {done:true} : null);
-    if(allDone && !already){
-      const me = byId(state.me), dt = parseYmd(state.cursor);
-      notifyTG(`✅ ${me.name} закрыла день — ${dt.getDate()} ${MN[dt.getMonth()]}\n`
-        + `Сделано ${tasks.length} из ${tasks.length}, день зелёный 🟢`);
+    const wasDone = !!(d.notified || {}).done;
+    const me = byId(state.me), dt = parseYmd(state.cursor);
+    const when = `${dt.getDate()} ${MN[dt.getMonth()]}`;
+    if(allDone && !wasDone){
+      saveDay(state.me, state.cursor, tasks, {done:true});
+      notifyTG(`✅ ${me.name} закрыла день — ${when}\nСделано ${tasks.length} из ${tasks.length}, день зелёный 🟢`);
+    } else if(!allDone && wasDone){
+      saveDay(state.me, state.cursor, tasks, {done:false});
+      const left = tasks.filter(t=>!t.done).length;
+      notifyTG(`🙃 ${me.name} передумала — ${when} снова открыт, осталось ${left}`);
+    } else {
+      saveDay(state.me, state.cursor, tasks, null);
     }
     return;
   }
@@ -832,7 +875,20 @@ document.addEventListener('click', e=>{
     const i = +dl.dataset.del;
     const d = docOf(state.me, state.cursor);
     if(!d) return;
-    saveDay(state.me, state.cursor, d.tasks.filter((_,k)=>k!==i)); return;
+    const rest = d.tasks.filter((_,k)=>k!==i);
+    const was = d.notified || {};
+    const me = byId(state.me), dt = parseYmd(state.cursor);
+    const when = `${dt.getDate()} ${MN[dt.getMonth()]}`;
+    if(!rest.length && was.launch){
+      saveDay(state.me, state.cursor, rest, {launch:false, done:false});
+      notifyTG(`❌ ${me.name} отменила план на ${when}`);
+    } else if(rest.length && rest.every(t=>t.done) && !was.done){
+      saveDay(state.me, state.cursor, rest, {done:true});
+      notifyTG(`✅ ${me.name} закрыла день — ${when}\nСделано ${rest.length} из ${rest.length}, день зелёный 🟢`);
+    } else {
+      saveDay(state.me, state.cursor, rest, null);
+    }
+    return;
   }
   const dd = e.target.closest('[data-ddel]');
   if(dd){
@@ -865,33 +921,52 @@ $('saveStart').addEventListener('click', ()=>{
   const v = $('startInput').value;
   if(/^\d{4}-\d{2}-\d{2}$/.test(v)) saveStart(v);
 });
+// Черновик держим в памяти, а в localStorage лишь дублируем: в режиме
+// инкогнито запись падает, и раньше задачи просто не появлялись
+const draftMem = Object.create(null);
 function draftKey(){ return 'marafon.draft.'+state.me+'.'+state.cursor }
-function loadDraft(){ try{ const v = JSON.parse(localStorage.getItem(draftKey())||'[]'); return Array.isArray(v)?v:[] }catch(e){ return [] } }
-function saveDraft(a){ try{ localStorage.setItem(draftKey(), JSON.stringify(a)) }catch(e){} }
-function clearDraft(){ try{ localStorage.removeItem(draftKey()) }catch(e){} }
+function loadDraft(){
+  const k = draftKey();
+  if(draftMem[k]) return draftMem[k];
+  try{
+    const v = JSON.parse(localStorage.getItem(k) || '[]');
+    if(Array.isArray(v)){ draftMem[k] = v; return v }
+  }catch(e){}
+  draftMem[k] = [];
+  return draftMem[k];
+}
+function saveDraft(a){ const k = draftKey(); draftMem[k] = a; try{ localStorage.setItem(k, JSON.stringify(a)) }catch(e){} }
+function clearDraft(){ const k = draftKey(); delete draftMem[k]; try{ localStorage.removeItem(k) }catch(e){} }
 
+let justAdded = 0;
 function addTask(){
   const inp = $('newTask'); const text = inp.value.trim();
   if(!text) return;
+  justAdded = Date.now();
   const d = docOf(state.me, state.cursor);
   const published = !!(d && d.tasks && d.tasks.length);
   inp.value = '';
   $('addBtn').disabled = true;
   if(published){
-    saveDay(state.me, state.cursor, [...d.tasks, {text, done:false}]);
+    const wasDone = !!(d.notified || {}).done;
+    saveDay(state.me, state.cursor, [...d.tasks, {text, done:false}], wasDone ? {done:false} : null);
+    if(wasDone){
+      const me = byId(state.me), dt = parseYmd(state.cursor);
+      notifyTG(`➕ ${me.name} добавила задачу на ${dt.getDate()} ${MN[dt.getMonth()]}: «${text}»\nДень снова открыт`);
+    }
   } else {
     const dr = loadDraft(); dr.push(text); saveDraft(dr); render();
   }
   inp.focus();
 }
 $('launchBtn').addEventListener('click', ()=>{
+  if(Date.now() - justAdded < 300) return;   // клик «долетел» от кнопки добавления
   const dr = loadDraft();
   if(!dr.length) return;
   clearDraft();
   state.adding = false;
   const tasks = dr.map(t=>({text:t, done:false}));
   const already = (docOf(state.me, state.cursor) || {}).notified || {};
-  // первый запуск дня — «план», повторный — «план изменён»; день снова можно закрыть
   saveDay(state.me, state.cursor, tasks, {launch:true, done:false});
   const me = byId(state.me), d = parseYmd(state.cursor);
   const head = already.launch
@@ -903,9 +978,11 @@ $('moreBtn').addEventListener('click', ()=>{
   state.adding = true; render();
   const inp = $('newTask'); if(inp) inp.focus();
 });
-// pointerdown срабатывает до того, как поле теряет фокус, — иначе на айфоне
-// клавиатура успевает закрыться и нажатие промахивается мимо кнопки
-$('addBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); addTask() });
+// pointerdown только гасим, чтобы поле не теряло фокус и клавиатура не закрывалась.
+// Саму задачу добавляем по клику: иначе список успевал перерисоваться между
+// нажатием и отпусканием, и палец попадал уже по кнопке «Запустить день».
+$('addBtn').addEventListener('pointerdown', e=>{ e.preventDefault() });
+$('addBtn').addEventListener('click', e=>{ e.preventDefault(); addTask() });
 $('adder').addEventListener('submit', e=>{ e.preventDefault(); addTask() });
 $('newTask').addEventListener('input', ()=>{ $('addBtn').disabled = !$('newTask').value.trim() });
 $('newTask').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); addTask() } });
@@ -929,6 +1006,23 @@ function applyRows(rows){
       notified: (r.notified && typeof r.notified === 'object') ? r.notified : {}
     });
   });
+}
+
+// Раз за открытие смотрим вчерашний день у всех и ругаем тех, у кого пусто
+let scoldChecked = false;
+async function checkMissed(){
+  if(scoldChecked || !state.db || !TG_ENABLED) return;
+  scoldChecked = true;
+  const y = addDays(TODAY, -1);
+  if(y < state.start || diffDays(state.start, y) >= LEN) return;
+  for(const p of PEOPLE){
+    const d = docOf(p.id, y);
+    const tasks = (d && d.tasks) || [];
+    if(tasks.some(t=>t.done)) continue;
+    if(d && d.notified && d.notified.scold) continue;
+    await saveDay(p.id, y, tasks, {scold:true});
+    notifyTG(scoldLine(p, y));
+  }
 }
 
 (async ()=>{
@@ -962,16 +1056,16 @@ function applyRows(rows){
   }
 
   await pull();
+  checkMissed();
 
   sb.channel('marafon')
     .on('postgres_changes', {event:'*', schema:'public', table:'days'},   ()=>{ pull() })
     .on('postgres_changes', {event:'*', schema:'public', table:'config'}, ()=>{ pull() })
     .subscribe();
 
-  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pull() });
-  setInterval(()=>{ if(!document.hidden) pull() }, 60000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ refreshToday(); pull() } });
+  setInterval(()=>{ if(!document.hidden){ refreshToday(); pull() } }, 60000);
 })();
 </script>
-
 </body>
 </html>
