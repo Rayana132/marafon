@@ -358,7 +358,7 @@ body.kb .tabbar{display:none}
         <button class="pill" id="saveStart" style="padding:10px 16px;background:var(--accent);color:#fff">Сохранить</button>
       </div>
       <p class="note">Марафон идёт 30 дней от этой даты. Дату видят все.</p>
-      <p class="note" id="ver" style="opacity:.8">версия 9</p>
+      <p class="note" id="ver" style="opacity:.8">версия 10</p>
     </div>
   </section>
 </div>
@@ -495,6 +495,12 @@ function defaultStart(){
   d.setDate(d.getDate()-sh); return ymd(d);
 }
 
+// Черновик держим в памяти, а в localStorage лишь дублируем: в режиме
+// инкогнито запись падает, и раньше задачи просто не появлялись.
+// Объявление стоит здесь, до первой отрисовки, иначе страница падает
+// у тех, у кого участница уже выбрана.
+var draftMem = Object.create(null);
+
 /* ============ состояние ============ */
 const state = {
   me: null,
@@ -620,7 +626,7 @@ function render(){
   else if($('warn').textContent === 'Загружаю общие данные…'){ $('warn').classList.add('hide') }
   const ver = $('ver');
   if(ver){
-    ver.textContent = 'версия 9 · ' + (state.db ? 'база подключена' : 'база не подключена');
+    ver.textContent = 'версия 10 · ' + (state.db ? 'база подключена' : 'база не подключена');
     ver.style.color = state.db ? 'var(--green)' : 'var(--muted)';
   }
 
@@ -921,9 +927,6 @@ $('saveStart').addEventListener('click', ()=>{
   const v = $('startInput').value;
   if(/^\d{4}-\d{2}-\d{2}$/.test(v)) saveStart(v);
 });
-// Черновик держим в памяти, а в localStorage лишь дублируем: в режиме
-// инкогнито запись падает, и раньше задачи просто не появлялись
-const draftMem = Object.create(null);
 function draftKey(){ return 'marafon.draft.'+state.me+'.'+state.cursor }
 function loadDraft(){
   const k = draftKey();
